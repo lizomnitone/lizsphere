@@ -84,7 +84,7 @@ function renderNotebook(key) {
   book.setAttribute('style', coverVars(nb.cover));
   book.innerHTML = `
     <nav class="tab-row" aria-label="Subjects"></nav>
-    <div class="nb-left"><div class="sheet"><div class="ghost"></div></div></div>
+    <div class="nb-left empty"><div class="sheet"><div class="ghost"></div></div></div>
     <div class="nb-binding"></div>
     <div class="nb-right"><article class="paper sheet" id="page"></article></div>`;
   const left = book.querySelector('.nb-left'), leftSheet = left.querySelector('.sheet');
@@ -118,6 +118,7 @@ function renderNotebook(key) {
       const a = document.createElement('a');
       a.className = 'tab' + (i === idx ? ' active' : '');
       a.href = here(s);
+      a.dataset.i = i;
       a.innerHTML = label(s);
       const depth = i >= idx ? i - idx : idx - 1 - i;
       const deepest = i >= idx ? n - 1 - idx : idx - 1;
@@ -128,9 +129,14 @@ function renderNotebook(key) {
       `<a href="${here(s)}" class="${i === idx ? 'active' : ''}" style="--tab:${tabColor(i)}">${label(s)}</a>`).join('');
     // paper stacks + the turned page
     page.style.setProperty('--stack', stack(n - 1 - idx, 1));
+    leftSide(idx);
+  }
+
+  // The left page: the back of the page before idx (or the inside cover).
+  function leftSide(idx) {
     leftSheet.style.setProperty('--stack', stack(idx - 1, -1));
     left.classList.toggle('empty', idx <= 0);
-    ghost.textContent = idx > 0 ? (subjects[idx - 1].name) : '';
+    ghost.textContent = idx > 0 ? subjects[idx - 1].name : '';
   }
 
   async function content(s) {
@@ -148,24 +154,41 @@ function renderNotebook(key) {
   }
 
   // Animate one sheet turning over the binding (forward: right -> left, back: left -> right).
-  function turn(dir, frontHTML, backText) {
-    if (matchMedia('(prefers-reduced-motion: reduce), (max-width: 760px)').matches) return;
+  // A 3D turn around the spine; the sheet's shadow grows as it lifts and settles as it lands.
+  // Calls done() when the page has landed (straight away if there's no animation).
+  let flipping = null;
+  const PAGE_SHADOW = '0 2px 6px rgba(0,0,0,.15)';
+  function turn(dir, frontHTML, backText, done) {
+    if (flipping) flipping.finish();                       // a click mid-turn finishes the last one
+    if (matchMedia('(prefers-reduced-motion: reduce), (max-width: 760px)').matches) return done();
     const R = page.getBoundingClientRect(), B = book.getBoundingClientRect();
     const L = leftSheet.getBoundingClientRect();
+    const squash = (L.width || R.width * .35) / R.width; // the left page is narrower
     const f = document.createElement('div');
     f.className = 'flipper';
-    Object.assign(f.style, { left: `${R.left - B.left}px`, top: `${R.top - B.top}px`, width: `${R.width}px`, height: `${R.height}px` });
-    f.style.transformOrigin = '-9px 50%';                // spin around the middle of the binding
-    f.innerHTML = `<div class="sheet paper front" style="--stack:none;--gutter:linear-gradient(to right,rgba(0,0,0,.13),rgba(0,0,0,0) 46px)"></div>
-                   <div class="sheet back" style="--stack:none"><div class="ghost"></div></div>`;
+    Object.assign(f.style, { left: `${R.left - B.left}px`, top: `${R.top - B.top}px`,
+                             width: `${R.width}px`, height: `${R.height}px`, transformOrigin: '-9px 50%' });
+    f.innerHTML = `<div class="sheet paper front"></div><div class="sheet back"><div class="ghost"></div></div>`;
     f.querySelector('.front').innerHTML = frontHTML;
     f.querySelector('.back .ghost').textContent = backText;
     book.appendChild(f);
-    const squash = (L.width || R.width * .35) / R.width;  // the left side is narrower
+
+    const timing = { duration: 650, easing: 'cubic-bezier(.45,.05,.35,1)' };
     const flat = 'perspective(2200px) rotateY(0deg) scaleX(1)';
     const over = `perspective(2200px) rotateY(-180deg) scaleX(${squash.toFixed(3)})`;
-    f.animate({ transform: dir > 0 ? [flat, over] : [over, flat] }, { duration: 650, easing: 'cubic-bezier(.45,.05,.35,1)' })
-      .finished.then(() => f.remove(), () => f.remove());
+    const anims = [f.animate({ transform: dir > 0 ? [flat, over] : [over, flat] }, timing)];
+    // each face: shadow lifts with the sheet, and it dims a little while edge-on
+    f.querySelectorAll('.sheet').forEach(face => anims.push(face.animate([
+      { boxShadow: PAGE_SHADOW, filter: 'brightness(1)' },
+      { boxShadow: '0 22px 44px rgba(0,0,0,.32)', filter: 'brightness(.9)', offset: .5 },
+      { boxShadow: PAGE_SHADOW, filter: 'brightness(1)' },
+    ], timing)));
+
+    let landed = false;
+    const end = () => { if (landed) return; landed = true; clearTimeout(safety); f.remove(); flipping = null; done(); };
+    const safety = setTimeout(() => { anims.forEach(a => a.cancel()); end(); }, 1600);  // never leave a sheet stuck mid-turn
+    flipping = { finish: () => { anims.forEach(a => a.cancel()); end(); } };
+    anims[0].finished.then(end, () => {});
   }
 
   async function show() {
@@ -176,12 +199,23 @@ function renderNotebook(key) {
     const prev = current, oldHTML = page.innerHTML;
     const html = idx < 0 ? NOTHING_YET : await content(subjects[idx]);
     current = idx;
-    if (prev !== -2) {
-      if (idx > prev) turn(1, oldHTML, prev >= 0 ? subjects[prev].name : '');  // old page turns to the left
-      else turn(-1, html, idx > 0 ? subjects[idx - 1].name : '');            // turned page comes back
+    const name = (i) => (i >= 0 ? subjects[i].name : '');
+    if (prev === -2) { page.innerHTML = html; layout(idx); return; }      // first load: no animation
+    // tabs that are changing sides ride along with the turning page, so hide them until it lands
+    const lo = Math.min(prev, idx), hi = Math.max(prev, idx);
+    book.querySelectorAll('.nb-left .tab, .nb-right .tab').forEach(t => {
+      const i = +t.dataset.i;
+      if (i >= lo && i < hi) t.classList.add('in-flight');
+    });
+    if (idx > prev) {
+      // forward: the old page lifts off and lands on the left; the new page is already beneath it
+      page.innerHTML = html;
+      turn(1, oldHTML, name(prev), () => layout(idx));
+    } else {
+      // back: the page comes over from the left and lands on top of the right-hand stack
+      leftSide(idx);
+      turn(-1, html, name(idx), () => { page.innerHTML = html; layout(idx); });
     }
-    page.innerHTML = html;
-    layout(idx);
   }
   window.addEventListener('hashchange', show);
   show();

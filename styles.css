@@ -534,6 +534,8 @@ body.curriculum {
 
 /* the glowing spine, now the binding between the two pages */
 .nb-binding {
+  position: relative;
+  z-index: 6;                      /* above a turning page, so the spine is never cut off */
   margin: -70px 0 -44px;
   background: linear-gradient(to right, rgba(0, 0, 0, .22), var(--left) 40%, var(--left) 60%, rgba(0, 0, 0, .22));
 }
@@ -549,10 +551,13 @@ body.curriculum {
     var(--gutter, none),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.28  0 0 0 0 0.28  30 0 0 0 -21.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E");
   box-shadow: var(--stack, 0 2px 6px rgba(0, 0, 0, .15));
+  transition: box-shadow .35s ease;
 }
 .nb-right .sheet { --gutter: linear-gradient(to right, rgba(0, 0, 0, .13), rgba(0, 0, 0, 0) 46px); }
 .nb-left .sheet  { --gutter: linear-gradient(to left,  rgba(0, 0, 0, .13), rgba(0, 0, 0, 0) 46px); height: 100%; overflow: hidden; }
-.nb-left.empty .sheet { display: none; }   /* first page: just the inside of the cover */
+/* first page: just the inside of the cover. Fades out when you turn back to page one,
+   but appears instantly under a page landing on it. */
+.nb-left.empty .sheet { opacity: 0; box-shadow: none; transition: box-shadow .35s ease, opacity .35s ease; }
 
 /* the turned page's title showing through from the other side */
 .ghost {
@@ -601,11 +606,13 @@ body.curriculum {
 .nb-right .tab:hover, .nb-right .tab:focus-visible { translate: 6px 0; }
 .nb-left .tab:hover, .nb-left .tab:focus-visible { translate: -6px 0; }
 .tab.active { z-index: 2; box-shadow: 2px 2px 6px rgba(0, 0, 0, .18); }
+.tab.in-flight { visibility: hidden; }
 
-/* the sheet that animates over during a page turn */
+/* the sheet that animates over during a page turn (see turn() in curriculum.js) */
 .flipper { position: absolute; z-index: 5; transform-style: preserve-3d; pointer-events: none; }
-.flipper > div { position: absolute; inset: 0; backface-visibility: hidden; overflow: hidden; }
-.flipper .back { transform: rotateY(180deg); }
+.flipper > .sheet { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; }
+.flipper .front { --gutter: linear-gradient(to right, rgba(0, 0, 0, .13), rgba(0, 0, 0, 0) 46px); }
+.flipper .back { transform: rotateY(180deg); --gutter: linear-gradient(to left, rgba(0, 0, 0, .13), rgba(0, 0, 0, 0) 46px); }
 
 /* phone-only row of tabs */
 .tab-row { display: none; }
