@@ -93,6 +93,9 @@ function renderNotebook(key) {
   book.parentNode.insertBefore(row, book);              // phone tabs sit above the notebook
   page.style.minHeight = `${Math.max(900, 40 + n * 94 + 60)}px`;
 
+  // Full path, not just "#slug": the pages have <base href="/lizsphere/">, so a bare "#slug"
+  // would resolve to /lizsphere/#slug (the homepage).
+  const here = (s) => `curriculum/${key}/#${s.slug}`;
   const tabColor = (i) => TAB_COLORS[i % TAB_COLORS.length];
   const label = (s) => esc(s.tab || s.name);
   const cache = new Map();
@@ -114,7 +117,7 @@ function renderNotebook(key) {
     subjects.forEach((s, i) => {
       const a = document.createElement('a');
       a.className = 'tab' + (i === idx ? ' active' : '');
-      a.href = `#${s.slug}`;
+      a.href = here(s);
       a.innerHTML = label(s);
       const depth = i >= idx ? i - idx : idx - 1 - i;
       const deepest = i >= idx ? n - 1 - idx : idx - 1;
@@ -122,7 +125,7 @@ function renderNotebook(key) {
       (i >= idx ? right : left).appendChild(a);
     });
     row.innerHTML = subjects.map((s, i) =>
-      `<a href="#${s.slug}" class="${i === idx ? 'active' : ''}" style="--tab:${tabColor(i)}">${label(s)}</a>`).join('');
+      `<a href="${here(s)}" class="${i === idx ? 'active' : ''}" style="--tab:${tabColor(i)}">${label(s)}</a>`).join('');
     // paper stacks + the turned page
     page.style.setProperty('--stack', stack(n - 1 - idx, 1));
     leftSheet.style.setProperty('--stack', stack(idx - 1, -1));
