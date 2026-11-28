@@ -514,28 +514,59 @@ body.curriculum {
 .curr-resources li a:hover, .curr-resources li a:focus-visible { background: #ffd9f3; }
 .curr-resources li span { opacity: .65; }
 
-/* ---------- Open notebook ---------- */
+/* ---------- Open notebook (two-page spread, built by curriculum/curriculum.js) ---------- */
 .nb-header { padding: 0 0 56px; }
 .nb-header .curr-title { margin: 0; padding-right: 340px; letter-spacing: .04em; }
 
 .notebook {
+  --margin: 170px;                 /* cover showing around the pages */
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr 180px;
-  padding: 76px 0 36px 185px;
-  margin-left: -24px;
+  grid-template-columns: clamp(150px, 22%, 270px) 18px 1fr;
+  padding: 70px var(--margin) 44px;
+  margin: 0 -24px;
+  border-radius: 6px 12px 12px 6px;
   background: linear-gradient(to right,
-      var(--right) 0, var(--base) 14px, var(--base) 172px,
-      var(--left) 185px, var(--base) 240px,
+      var(--right) 0, var(--base) 14px,
       var(--base) calc(100% - 60px), var(--right) 100%);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, .16);
 }
 
-.paper {
-  min-height: 1100px;
-  padding: 56px 68px 80px;
-  background-color: #faf5f3;
-  /* speckled paper */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.28  0 0 0 0 0.28  30 0 0 0 -21.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E");
+/* the glowing spine, now the binding between the two pages */
+.nb-binding {
+  margin: -70px 0 -44px;
+  background: linear-gradient(to right, rgba(0, 0, 0, .22), var(--left) 40%, var(--left) 60%, rgba(0, 0, 0, .22));
 }
+
+.nb-left, .nb-right { position: relative; }
+
+/* paper */
+.sheet {
+  position: relative;
+  z-index: 1;
+  background-color: #faf5f3;
+  background-image:
+    var(--gutter, none),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.28  0 0 0 0 0.28  30 0 0 0 -21.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E");
+  box-shadow: var(--stack, 0 2px 6px rgba(0, 0, 0, .15));
+}
+.nb-right .sheet { --gutter: linear-gradient(to right, rgba(0, 0, 0, .13), rgba(0, 0, 0, 0) 46px); }
+.nb-left .sheet  { --gutter: linear-gradient(to left,  rgba(0, 0, 0, .13), rgba(0, 0, 0, 0) 46px); height: 100%; overflow: hidden; }
+.nb-left.empty .sheet { display: none; }   /* first page: just the inside of the cover */
+
+/* the turned page's title showing through from the other side */
+.ghost {
+  transform: scaleX(-1);
+  padding: 56px 32px;
+  font-size: clamp(1.2rem, 1.8vw, 1.8rem);
+  overflow-wrap: break-word;
+  font-weight: 700;
+  line-height: 1.1;
+  opacity: .08;
+  user-select: none;
+}
+
+.paper { padding: 56px 64px 80px; }
 .paper h1 { font-size: 3.4rem; font-weight: 700; margin: 0 0 18px; line-height: 1.1; }
 .paper h1 + p { font-size: 1.4rem; margin: 0 0 52px; }
 .paper h2, .paper h3 { font-size: 1.4rem; font-weight: 700; margin: 44px 0 4px; }
@@ -546,56 +577,57 @@ body.curriculum {
 .paper img { max-width: 100%; height: auto; }
 .paper .empty { opacity: .55; }
 
-/* Tabs stick out past the cover's right edge */
-.tabs {
-  display: flex;
-  flex-direction: column;
-  gap: 48px;
-  padding-top: 66px;
-  margin-right: -22px;
-  align-items: flex-end;
-}
+/* Tabs: each belongs to a page and sticks out from that page's edge.
+   --i = position down the edge, --d = how deep the page is in the stack. */
 .tab {
+  position: absolute;
+  z-index: 0;
+  top: calc(40px + var(--i) * 94px + var(--d) * 2px);
+  --clear: calc((var(--m) - var(--d)) * 4px);   /* paper edges stacked on top of this tab */
+  width: calc(196px + var(--clear));
+  height: 74px;
   display: flex;
   align-items: center;
-  width: 180px;
-  min-height: 94px;
-  padding: 0 20px 0 26px;
   background: var(--tab);
   color: #000;
   text-decoration: none;
-  font-size: 1.35rem;
-  line-height: 1.25;
-  transition: width .2s ease;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .14);
+  transition: translate .2s ease;
 }
-.tab:hover, .tab:focus-visible { width: 196px; }
-.tab.active { width: 240px; padding-left: 96px; position: relative; z-index: 1; margin-right: 8px; }
+.nb-right .tab { left: calc(100% - 14px + var(--d) * 4px); padding: 0 16px 0 calc(32px + var(--clear)); border-radius: 0 6px 6px 0; }
+.nb-left .tab  { right: calc(100% - 14px + var(--d) * 4px); padding: 0 calc(32px + var(--clear)) 0 16px; border-radius: 6px 0 0 6px; justify-content: flex-end; text-align: right; }
+.nb-right .tab:hover, .nb-right .tab:focus-visible { translate: 6px 0; }
+.nb-left .tab:hover, .nb-left .tab:focus-visible { translate: -6px 0; }
+.tab.active { z-index: 2; box-shadow: 2px 2px 6px rgba(0, 0, 0, .18); }
 
-/* Narrow screens: tabs become a row of labels above the page */
+/* the sheet that animates over during a page turn */
+.flipper { position: absolute; z-index: 5; transform-style: preserve-3d; pointer-events: none; }
+.flipper > div { position: absolute; inset: 0; backface-visibility: hidden; overflow: hidden; }
+.flipper .back { transform: rotateY(180deg); }
+
+/* phone-only row of tabs */
+.tab-row { display: none; }
+
+/* Narrow screens: one page, tabs as a row of labels above it */
 @media (max-width: 760px) {
   .curr-container { padding-top: 24px; }
   .nb-header .curr-title { padding-right: 0; }
   .notebook {
     grid-template-columns: 1fr;
-    padding: 20px 14px 20px 34px;
-    margin: 0 -24px;
+    padding: 14px 14px 20px 30px;
     background: linear-gradient(to right,
-        var(--right) 0, var(--base) 8px, var(--base) 22px,
-        var(--left) 30px, var(--base) 50px,
+        var(--right) 0, var(--base) 8px, var(--base) 18px,
+        var(--left) 24px, var(--base) 40px,
         var(--base) calc(100% - 20px), var(--right) 100%);
   }
-  .tabs {
-    order: -1;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 0 0 14px;
-    margin: 0;
-    align-items: stretch;
-  }
-  .tab, .tab:hover, .tab.active { width: auto; min-height: 0; padding: 8px 12px; margin: 0; font-size: .95rem; }
-  .tab.active { outline: 2px solid #000; }
-  .paper { min-height: 60vh; padding: 28px 22px 40px; }
+  .nb-left, .nb-binding, .nb-right .tab { display: none; }
+  .tab-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 14px; }
+  .tab-row a { padding: 8px 12px; background: var(--tab); color: #000; text-decoration: none; font-size: .95rem; }
+  .tab-row a.active { outline: 2px solid #000; }
+  .sheet { --stack: 0 2px 6px rgba(0, 0, 0, .15); }
+  .paper { min-height: 60vh !important; padding: 28px 22px 40px; }
   .paper h1 { font-size: 2.2rem; }
 }
 

@@ -63,31 +63,112 @@ function renderCovers(el) {
     </div>`).join('');
 }
 
-// ---------- curriculum/<notebook>/: open notebook with tabs ----------
+// ---------- curriculum/<notebook>/: open notebook, two-page spread ----------
+// Right: the current page, with tabs for it and every later page sticking out of its edge.
+// Left: the back of the page you just turned (or the inside cover on the first page),
+//       with tabs for the turned pages sticking out the other way.
 function renderNotebook(key) {
-  const nb = NOTEBOOKS[key];
+  const nb = NOTEBOOKS[key], subjects = nb.subjects, n = subjects.length;
   document.title = nb.title;
   document.getElementById('nb-title').textContent = nb.title;
+
   const book = document.getElementById('notebook');
   book.setAttribute('style', coverVars(nb.cover));
+  book.innerHTML = `
+    <nav class="tab-row" aria-label="Subjects"></nav>
+    <div class="nb-left"><div class="sheet"><div class="ghost"></div></div></div>
+    <div class="nb-binding"></div>
+    <div class="nb-right"><article class="paper sheet" id="page"></article></div>`;
+  const left = book.querySelector('.nb-left'), leftSheet = left.querySelector('.sheet');
+  const right = book.querySelector('.nb-right'), page = document.getElementById('page');
+  const ghost = book.querySelector('.ghost'), row = book.querySelector('.tab-row');
+  book.parentNode.insertBefore(row, book);              // phone tabs sit above the notebook
+  page.style.minHeight = `${Math.max(900, 40 + n * 94 + 60)}px`;
 
-  const tabs = document.getElementById('tabs');
-  tabs.innerHTML = nb.subjects.map((s, i) =>
-    `<a class="tab" href="#${s.slug}" data-slug="${s.slug}" style="--tab:${TAB_COLORS[i % TAB_COLORS.length]}">${esc(s.tab || s.name)}</a>`
-  ).join('');
+  const tabColor = (i) => TAB_COLORS[i % TAB_COLORS.length];
+  const label = (s) => esc(s.tab || s.name);
+  const cache = new Map();
+  let current = -1;
 
-  const page = document.getElementById('page');
+  // Stacked paper edges: one thin offset layer per page underneath.
+  function stack(count, dir) {
+    const layers = [];
+    for (let k = 1; k <= Math.min(count, 10); k++)
+      layers.push(`${dir * k * 4}px ${k * 2}px 0 -1px ${k % 2 ? '#e6dfd9' : '#f6f1ec'}`);
+    layers.push('0 2px 6px rgba(0,0,0,.15)');
+    return layers.join(', ');
+  }
+
+  function layout(idx) {
+    // tabs
+    right.querySelectorAll('.tab').forEach(t => t.remove());
+    left.querySelectorAll('.tab').forEach(t => t.remove());
+    subjects.forEach((s, i) => {
+      const a = document.createElement('a');
+      a.className = 'tab' + (i === idx ? ' active' : '');
+      a.href = `#${s.slug}`;
+      a.innerHTML = label(s);
+      const depth = i >= idx ? i - idx : idx - 1 - i;
+      const deepest = i >= idx ? n - 1 - idx : idx - 1;
+      a.style.cssText = `--tab:${tabColor(i)};--i:${i};--d:${depth};--m:${deepest}`;
+      (i >= idx ? right : left).appendChild(a);
+    });
+    row.innerHTML = subjects.map((s, i) =>
+      `<a href="#${s.slug}" class="${i === idx ? 'active' : ''}" style="--tab:${tabColor(i)}">${label(s)}</a>`).join('');
+    // paper stacks + the turned page
+    page.style.setProperty('--stack', stack(n - 1 - idx, 1));
+    leftSheet.style.setProperty('--stack', stack(idx - 1, -1));
+    left.classList.toggle('empty', idx === 0);
+    ghost.textContent = idx > 0 ? (subjects[idx - 1].name) : '';
+  }
+
+  async function content(s) {
+    if (!cache.has(s.slug)) {
+      try {
+        const res = await fetch(`curriculum/${key}/${s.slug}.md`, { cache: 'no-cache' });
+        if (!res.ok) throw new Error(res.status);
+        cache.set(s.slug, marked.parse(await res.text()));
+      } catch {
+        cache.set(s.slug, `<h1>${esc(s.name)}</h1><p class="empty">Nothing here yet.</p>`);
+      }
+    }
+    return cache.get(s.slug);
+  }
+
+  // Animate one sheet turning over the binding (forward: right -> left, back: left -> right).
+  function turn(dir, frontHTML, backText) {
+    if (matchMedia('(prefers-reduced-motion: reduce), (max-width: 760px)').matches) return;
+    const R = page.getBoundingClientRect(), B = book.getBoundingClientRect();
+    const L = leftSheet.getBoundingClientRect();
+    const f = document.createElement('div');
+    f.className = 'flipper';
+    Object.assign(f.style, { left: `${R.left - B.left}px`, top: `${R.top - B.top}px`, width: `${R.width}px`, height: `${R.height}px` });
+    f.style.transformOrigin = '-9px 50%';                // spin around the middle of the binding
+    f.innerHTML = `<div class="sheet paper front" style="--stack:none;--gutter:linear-gradient(to right,rgba(0,0,0,.13),rgba(0,0,0,0) 46px)"></div>
+                   <div class="sheet back" style="--stack:none"><div class="ghost"></div></div>`;
+    f.querySelector('.front').innerHTML = frontHTML;
+    f.querySelector('.back .ghost').textContent = backText;
+    book.appendChild(f);
+    const squash = (L.width || R.width * .35) / R.width;  // the left side is narrower
+    const flat = 'perspective(2200px) rotateY(0deg) scaleX(1)';
+    const over = `perspective(2200px) rotateY(-180deg) scaleX(${squash.toFixed(3)})`;
+    f.animate({ transform: dir > 0 ? [flat, over] : [over, flat] }, { duration: 650, easing: 'cubic-bezier(.45,.05,.35,1)' })
+      .finished.then(() => f.remove(), () => f.remove());
+  }
+
   async function show() {
     const slug = location.hash.slice(1);
-    const subject = nb.subjects.find(s => s.slug === slug) || nb.subjects[0];
-    tabs.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.slug === subject.slug));
-    try {
-      const res = await fetch(`curriculum/${key}/${subject.slug}.md`, { cache: 'no-cache' });
-      if (!res.ok) throw new Error(res.status);
-      page.innerHTML = marked.parse(await res.text());
-    } catch {
-      page.innerHTML = `<h1>${esc(subject.name)}</h1><p class="empty">Nothing here yet.</p>`;
+    const idx = Math.max(0, subjects.findIndex(s => s.slug === slug));
+    if (idx === current) return;
+    const prev = current, oldHTML = page.innerHTML;
+    const html = await content(subjects[idx]);
+    current = idx;
+    if (prev >= 0) {
+      if (idx > prev) turn(1, oldHTML, subjects[prev].name);               // old page turns to the left
+      else turn(-1, html, idx > 0 ? subjects[idx - 1].name : '');            // turned page comes back
     }
+    page.innerHTML = html;
+    layout(idx);
   }
   window.addEventListener('hashchange', show);
   show();
