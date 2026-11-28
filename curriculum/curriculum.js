@@ -67,6 +67,14 @@ function renderCovers(el) {
 // Right: the current page, with tabs for it and every later page sticking out of its edge.
 // Left: the back of the page you just turned (or the inside cover on the first page),
 //       with tabs for the turned pages sticking out the other way.
+const NOTHING_YET = '<p class="empty">Nothing here yet!</p>';
+
+// A subject file that is still just the starter template (title, "Desired Study Areas", "### Topic", "- ").
+function isStub(md) {
+  return !md.replace(/^#\s.*$/m, '').replace(/^Desired Study Areas\s*$/m, '')
+            .replace(/^###\s*Topic\s*$/m, '').replace(/^-\s*$/gm, '').trim();
+}
+
 function renderNotebook(key) {
   const nb = NOTEBOOKS[key], subjects = nb.subjects, n = subjects.length;
   document.title = nb.title;
@@ -88,7 +96,7 @@ function renderNotebook(key) {
   const tabColor = (i) => TAB_COLORS[i % TAB_COLORS.length];
   const label = (s) => esc(s.tab || s.name);
   const cache = new Map();
-  let current = -1;
+  let current = -2;                                    // -2 = nothing shown yet, -1 = blank page
 
   // Stacked paper edges: one thin offset layer per page underneath.
   function stack(count, dir) {
@@ -118,7 +126,7 @@ function renderNotebook(key) {
     // paper stacks + the turned page
     page.style.setProperty('--stack', stack(n - 1 - idx, 1));
     leftSheet.style.setProperty('--stack', stack(idx - 1, -1));
-    left.classList.toggle('empty', idx === 0);
+    left.classList.toggle('empty', idx <= 0);
     ghost.textContent = idx > 0 ? (subjects[idx - 1].name) : '';
   }
 
@@ -127,9 +135,10 @@ function renderNotebook(key) {
       try {
         const res = await fetch(`curriculum/${key}/${s.slug}.md`, { cache: 'no-cache' });
         if (!res.ok) throw new Error(res.status);
-        cache.set(s.slug, marked.parse(await res.text()));
+        const md = await res.text();
+        cache.set(s.slug, isStub(md) ? `<h1>${esc(s.name)}</h1>${NOTHING_YET}` : marked.parse(md));
       } catch {
-        cache.set(s.slug, `<h1>${esc(s.name)}</h1><p class="empty">Nothing here yet.</p>`);
+        cache.set(s.slug, `<h1>${esc(s.name)}</h1>${NOTHING_YET}`);
       }
     }
     return cache.get(s.slug);
@@ -158,13 +167,14 @@ function renderNotebook(key) {
 
   async function show() {
     const slug = location.hash.slice(1);
-    const idx = Math.max(0, subjects.findIndex(s => s.slug === slug));
+    // no #subject -> first page; a #subject that isn't in this notebook -> blank page (-1)
+    const idx = slug ? subjects.findIndex(s => s.slug === slug) : 0;
     if (idx === current) return;
     const prev = current, oldHTML = page.innerHTML;
-    const html = await content(subjects[idx]);
+    const html = idx < 0 ? NOTHING_YET : await content(subjects[idx]);
     current = idx;
-    if (prev >= 0) {
-      if (idx > prev) turn(1, oldHTML, subjects[prev].name);               // old page turns to the left
+    if (prev !== -2) {
+      if (idx > prev) turn(1, oldHTML, prev >= 0 ? subjects[prev].name : '');  // old page turns to the left
       else turn(-1, html, idx > 0 ? subjects[idx - 1].name : '');            // turned page comes back
     }
     page.innerHTML = html;
