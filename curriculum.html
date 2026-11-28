@@ -19,6 +19,11 @@
   <h1 class="curr-title">Personal Curriculum</h1>
   <p class="curr-sub">A space dedicated to continuing education in subjects that are not strongly related to ‘work’.</p>
 
+  <section class="curr-current">
+    <h2 id="current-label"></h2>
+    <div class="current-subjects" id="current"></div>
+  </section>
+
   <div class="covers" id="covers"></div>
 
   <section class="curr-resources">
@@ -30,7 +35,10 @@
 </div>
 
 <script src="curriculum/curriculum.js"></script>
-<script>renderCovers(document.getElementById('covers'));</script>
+<script>
+  renderCurrent(document.getElementById('current-label'), document.getElementById('current'));
+  renderCovers(document.getElementById('covers'));
+</script>
 <script src="nav-bubbles.js"></script>
 </body>
 </html>

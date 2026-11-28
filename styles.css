@@ -455,7 +455,29 @@ body.curriculum {
   margin: 0 0 24px;
   padding-right: 180px; /* room for the pinned bubbles */
 }
-.curr-sub { font-size: 1.25rem; max-width: 62ch; margin: 0 0 80px; line-height: 1.5; }
+.curr-sub { font-size: 1.25rem; max-width: 62ch; margin: 0 0 56px; line-height: 1.5; }
+
+/* ---------- Current subjects (this period) ---------- */
+.curr-current { margin-bottom: 56px; }
+.curr-current h2 { font-family: 'Sometype Mono', monospace; font-weight: 400; font-size: 1.25rem; margin: 0 0 20px; }
+.current-subjects {                 /* same columns as the covers, so each box sits over its notebook */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 48px;
+}
+.current-subject {
+  display: grid;
+  place-items: center;
+  min-height: 84px;
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--base) 55%, #fff);
+  color: #000;
+  text-decoration: none;
+  font-size: 1.35rem;
+  text-align: center;
+  transition: transform .25s cubic-bezier(.34, 1.56, .64, 1), box-shadow .25s;
+}
+.current-subject:hover, .current-subject:focus-visible { transform: translateY(-4px); box-shadow: 0 10px 20px rgba(0, 0, 0, .1); }
 
 /* ---------- Covers (home) ---------- */
 .covers {
@@ -620,6 +642,7 @@ body.curriculum {
 /* Narrow screens: one page, tabs as a row of labels above it */
 @media (max-width: 760px) {
   .curr-container { padding-top: 24px; }
+  .current-subjects { gap: 12px; }
   .nb-header .curr-title { padding-right: 0; }
   .notebook {
     grid-template-columns: 1fr;

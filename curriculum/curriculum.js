@@ -9,6 +9,7 @@ const NOTEBOOKS = {
     cover: { base: '#f5a538', left: '#f9c6ef', right: '#ffc83a' },
     subjects: [
       { slug: 'history', name: 'History' },
+      { slug: 'chinese-history', name: 'Chinese History' },
       { slug: 'literature', name: 'Literature' },
       { slug: 'philosophy', name: 'Philosophy' },
       { slug: 'languages', name: 'Languages' },
@@ -21,6 +22,7 @@ const NOTEBOOKS = {
     cover: { base: '#2bbf8a', left: '#29d4ff', right: '#ffe08a' },
     subjects: [
       { slug: 'biology', name: 'Biology' },
+      { slug: 'marine-biology', name: 'Marine Biology' },
       { slug: 'chemistry', name: 'Chemistry' },
       { slug: 'physics', name: 'Physics' },
       { slug: 'ecology', name: 'Ecology' },
@@ -34,6 +36,7 @@ const NOTEBOOKS = {
     subjects: [
       { slug: 'music', name: 'Music' },
       { slug: 'visual-arts', name: 'Visual Arts' },
+      { slug: 'creative-writing', name: 'Creative Writing' },
       { slug: 'dance', name: 'Dancing', tab: 'Dance' },
       { slug: 'cooking', name: 'Cooking' },
       { slug: 'design', name: 'Design' },
@@ -44,11 +47,33 @@ const NOTEBOOKS = {
   },
 };
 
+// ============================================================
+// CURRENT CURRICULUM PERIOD — shown at the top of curriculum.html.
+// Each entry is [notebook, subject slug]; change these each period.
+// ============================================================
+const CURRENT = {
+  period: 'Dec 1 – Dec 31 2026',
+  subjects: [
+    ['humanities', 'chinese-history'],
+    ['sciences', 'marine-biology'],
+    ['practical', 'creative-writing'],
+  ],
+};
+
 // Tab colours, used in order (they repeat if a notebook has more subjects).
 const TAB_COLORS = ['#ffc4dc', '#e6c4fa', '#b3aefc', '#ffc05a', '#e8ecaa', '#b8e68c', '#94cce4', '#90aee6'];
 
 const coverVars = (c) => `--base:${c.base};--left:${c.left};--right:${c.right};`;
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+// ---------- curriculum.html: this period's subjects ----------
+function renderCurrent(labelEl, listEl) {
+  labelEl.textContent = `Current Subjects: ${CURRENT.period}`;
+  listEl.innerHTML = CURRENT.subjects.map(([key, slug]) => {
+    const nb = NOTEBOOKS[key], s = nb.subjects.find(x => x.slug === slug);
+    return `<a class="current-subject" href="curriculum/${key}/#${slug}" style="${coverVars(nb.cover)}">${esc(s.name)}</a>`;
+  }).join('');
+}
 
 // ---------- curriculum.html: the three notebook covers ----------
 function renderCovers(el) {
