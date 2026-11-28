@@ -136,7 +136,7 @@
         <li>We will use either SX1262 or SX1268 (design decision)</li>
         <li>Hardware switch for the shared antenna (self-imposed design decision)</li>
       </ol>
-      <p>For the rest; we will attempt to follow cubesat design standards: (<a href="CDS.pdf">see link here</a>)</p>
+      <p>For the rest; we will attempt to follow cubesat design standards: (<a href="assets/satellite/docs/CDS.pdf">see link here</a>)</p>
     </div>
   </details>
 
@@ -149,7 +149,7 @@
         <a class="link-bar">link to pssp google drive (permission req.) →</a>
         <a class="link-bar" href="https://meshtastic.org">link to meshtastic.org →</a>
         <a class="link-bar" href="https://pc104.org/wp-content/uploads/2015/02/PC104_Spec_v2_6.pdf">PC104 Standard →</a>
-        <a class="link-bar" href="CDS.pdf">Cube sat design standard →</a>
+        <a class="link-bar" href="assets/satellite/docs/CDS.pdf">Cube sat design standard →</a>
       </div>
       <p class="group-label">Datasheets</p>
       <div class="link-list">
@@ -246,7 +246,7 @@
             <li>PC104 connector</li>
           </ol>
           <p>What I’m saying is that it’s time to go to ‘footprint’ and schematic symbol mode so you can actually place what you desire into the schematic :-) This will take a while potentially if the plans aren’t already there. Keep in mind that some device symbols and footprints from the internet are not up to snuff for space applications. I believe there is some sort of standard out there for making them TO spec. La-di-da you need to pay for them...</p>
-          <img src="hardware-design-images/ipc-6012ds.png" alt="Store listing for IPC-6012DS, the Space and Military Avionics Applications Addendum to IPC-6012D, priced at $111.00" loading="lazy">
+          <img src="assets/satellite/hardware-design/ipc-6012ds.png" alt="Store listing for IPC-6012DS, the Space and Military Avionics Applications Addendum to IPC-6012D, priced at $111.00" loading="lazy">
         </li>
         <li>Admittedly, the footprint and symbol stuff isn’t so fun. Thus, I recommend switching between schematic design and the symbol+footprint stuff so your mind does numb too too much lol.</li>
         <li>Use typical application circuits to your advantage and TAKE NOTE OF HOW YOUR PROJECT DIFFERS FROM THE TYPICAL APPLICATION OF COURSE.</li>
@@ -310,7 +310,7 @@
     <summary>Step 10: Lock-in and Layout</summary>
     <div class="step-body">
       <p>It’s time to get rid of the ratlines, assuming you have done some good planning for how the layout is going to work.</p>
-      <img src="hardware-design-images/pcb-layout-example.png" alt="Example PCB layout with routed red traces, magenta vias and cyan component outlines" loading="lazy">
+      <img src="assets/satellite/hardware-design/pcb-layout-example.png" alt="Example PCB layout with routed red traces, magenta vias and cyan component outlines" loading="lazy">
     </div>
   </details>
 
@@ -364,8 +364,8 @@
 // ============================================================
 // Each { tab: ... } is a big tab, and each { title: ... } is a subtab under it.
 //
-// To add a photo: put the file in hardware-design-images/ and add a line to images:
-//   { src: "hardware-design-images/my-photo.png", alt: "what the photo shows", caption: "optional" },
+// To add a photo: put the file in assets/satellite/hardware-design/ and add a line to images:
+//   { src: "assets/satellite/hardware-design/my-photo.png", alt: "what the photo shows", caption: "optional" },
 //
 // To add a note: add a string to notes (HTML like <b> and <a> works):
 //   "Remember to tie this pin low!",
@@ -378,8 +378,8 @@ const referenceTabs = [
       {
         title: "Absolute Maximums",
         images: [
-          { src: "hardware-design-images/stm32l4r5zi-voltage-characteristics.png", alt: "Datasheet Table 18: STM32L4R5ZI voltage characteristics" },
-          { src: "hardware-design-images/stm32l4r5zi-current-characteristics.png", alt: "Datasheet Table 19: STM32L4R5ZI current characteristics" },
+          { src: "assets/satellite/hardware-design/stm32l4r5zi-voltage-characteristics.png", alt: "Datasheet Table 18: STM32L4R5ZI voltage characteristics" },
+          { src: "assets/satellite/hardware-design/stm32l4r5zi-current-characteristics.png", alt: "Datasheet Table 19: STM32L4R5ZI current characteristics" },
         ],
         notes: [
           "This is where we can brain dump a bit of stuff about this.",
