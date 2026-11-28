@@ -503,6 +503,17 @@ body.curriculum {
   .cover-pop { display: block; position: static; margin-top: -40px; margin-left: 24px; }
 }
 
+/* ---------- Resources (under the notebooks) ---------- */
+.curr-resources { margin-top: 88px; }
+.curr-resources h2 { font-family: 'Sometype Mono', monospace; font-weight: 400; font-size: 1.8rem; margin: 0 0 20px; }
+.curr-resources ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.curr-resources li a {
+  display: inline-block; padding: 14px 22px; margin-right: 14px;
+  background: #fff0fb; border: 1px solid #e84fe0; color: #000; text-decoration: none; font-size: 1.15rem;
+}
+.curr-resources li a:hover, .curr-resources li a:focus-visible { background: #ffd9f3; }
+.curr-resources li span { opacity: .65; }
+
 /* ---------- Open notebook ---------- */
 .nb-header { padding: 0 0 56px; }
 .nb-header .curr-title { margin: 0; padding-right: 340px; letter-spacing: .04em; }
